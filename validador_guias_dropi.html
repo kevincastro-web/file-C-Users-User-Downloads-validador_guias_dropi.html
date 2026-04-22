@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Validador de Guías — Dropi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg: #0f0f13;
+  --bg2: #16161d;
+  --bg3: #1e1e28;
+  --bg4: #252532;
+  --border: #2e2e3e;
+  --border2: #3a3a50;
+  --or: #f97316;
+  --or2: #fb923c;
+  --or3: #7c2d12;
+  --or-glow: rgba(249,115,22,0.15);
+  --or-glow2: rgba(249,115,22,0.08);
+  --gn: #22c55e;
+  --gn-bg: rgba(34,197,94,0.08);
+  --gn-border: rgba(34,197,94,0.2);
+  --rd: #ef4444;
+  --rd-bg: rgba(239,68,68,0.08);
+  --rd-border: rgba(239,68,68,0.2);
+  --yw: #eab308;
+  --yw-bg: rgba(234,179,8,0.08);
+  --yw-border: rgba(234,179,8,0.2);
+  --bl: #60a5fa;
+  --bl-bg: rgba(96,165,250,0.08);
+  --bl-border: rgba(96,165,250,0.2);
+  --txt: #e8e8f0;
+  --txt2: #9898b0;
+  --txt3: #5a5a72;
+  --fn: 'Space Grotesk', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--fn);
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── GRAIN OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1000;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--txt);
+  letter-spacing: -0.02em;
+}
+.header-logo-dot {
+  width: 28px; height: 28px;
+  background: var(--or);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #000;
+}
+.header-sep { width: 1px; height: 20px; background: var(--border2); }
+.header-sub { font-size: 12px; color: var(--txt3); font-weight: 500; }
+.header-badge {
+  margin-left: auto;
+  background: var(--or-glow);
+  border: 1px solid var(--or);
+  color: var(--or);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── LAYOUT ── */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+/* ── STEPS HEADER ── */
+.steps-row {
+  display: flex;
+  gap: 0;
+  margin-bottom: 32px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.step-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--fn);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt3);
+  border-right: 1px solid var(--border);
+  transition: all 0.2s;
+  position: relative;
+}
+.step-tab:last-child { border-right: none; }
+.step-tab:hover { background: var(--bg3); color: var(--txt2); }
+.step-tab.active {
+  background: var(--or-glow);
+  color: var(--or);
+  font-weight: 600;
+}
+.step-tab.done { color: var(--gn); }
+.step-tab.done .step-num { background: var(--gn); color: #000; }
+.step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.step-tab.active .step-num { background: var(--or); color: #000; border-color: var(--or); }
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--border2); }
+.card.accent { border-color: var(--or); background: linear-gradient(135deg, var(--bg2), var(--bg2)), var(--or-glow2); }
+.card.success { border-color: rgba(34,197,94,0.3); }
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--txt);
+  margin-bottom: 4px;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title-icon {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: var(--or-glow);
+  border: 1px solid var(--or);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.card-sub { font-size: 12px; color: var(--txt3); margin-bottom: 18px; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 2px dashed var(--border2);
+  border-radius: 10px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg3);
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--or); background: var(--or-glow2); }
+.upload-zone.loaded { border-color: var(--gn); border-style: solid; background: var(--gn-bg); }
+.upload-icon { font-size: 28px; margin-bottom: 8px; display: block; }
+.upload-title { font-size: 14px; font-weight: 600; color: var(--txt); margin-bottom: 4px; }
+.upload-sub { font-size: 12px; color: var(--txt3); }
+.upload-chips { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.chip {
+  font-size: 10px; font-weight: 600; padding: 2px 8px;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.chip-or { background: var(--or-glow); border: 1px solid var(--or); color: var(--or); }
+.chip-gn { background: var(--gn-bg); border: 1px solid var(--gn-border); color: var(--gn); }
+.chip-bl { background: var(--bl-bg); border: 1px solid var(--bl-border); color: var(--bl); }
+
+/* ── COLUMN MAPPER ── */
+.mapper {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 14px;
+  animation: slideDown 0.2s ease;
+}
+@keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+.mapper-title { font-size: 12px; font-weight: 600; color: var(--txt2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+.mapper-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mapper-field label {
+  display: block; font-size: 11px; font-weight: 600; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.mapper-field select {
+  width: 100%; height: 36px; padding: 0 10px;
+  background: var(--bg4); border: 1px solid var(--border2);
+  border-radius: 7px; color: var(--txt); font-family: var(--fn); font-size: 12.5px;
+  outline: none; cursor: pointer; transition: border-color 0.15s;
+}
+.mapper-field select:focus { border-color: var(--or); }
+
+/* ── FILE STATUS ── */
+.file-status {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-top: 10px;
+}
+.file-status.ok { background: var(--gn-bg); border: 1px solid var(--gn-border); color: var(--gn); }
+.file-status.warn { background: var(--yw-bg); border: 1px solid var(--yw-border); color: var(--yw); }
+.file-status.err { background: var(--rd-bg); border: 1px solid var(--rd-border); color: var(--rd); }
+
+/* ── TEXTAREA ── */
+.paste-area {
+  width: 100%;
+  background: var(--bg3);
+  border: 1.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--txt);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  resize: vertical;
+  min-height: 90px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.paste-area:focus { border-color: var(--or); }
+.paste-area::placeholder { color: var(--txt3); }
+
+/* ── TABS ── */
+.tab-row {
+  display: flex; gap: 3px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 14px;
+}
+.tab-btn {
+  flex: 1; padding: 6px 12px;
+  border-radius: 6px; border: none; background: none;
+  font-family: var(--fn); font-size: 12px; font-weight: 500;
+  color: var(--txt3); cursor: pointer; transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--txt2); }
+.tab-btn.active { background: var(--bg4); color: var(--txt); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 18px;
+  font-family: var(--fn); font-size: 13px; font-weight: 600;
+  border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--bg3); color: var(--txt);
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.btn:hover { border-color: var(--border2); background: var(--bg4); }
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--or); border-color: var(--or); color: #000; font-weight: 700;
+}
+.btn-primary:hover { background: var(--or2); border-color: var(--or2); }
+.btn-ghost { background: transparent; }
+.btn-success { background: var(--gn-bg); border-color: var(--gn-border); color: var(--gn); }
+.btn-lg { height: 44px; padding: 0 24px; font-size: 14px; border-radius: 10px; }
+.btn-sm { height: 30px; padding: 0 12px; font-size: 11.5px; border-radius: 6px; }
+
+/* ── STATS ROW ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.stat-num {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-lbl { font-size: 11px; color: var(--txt3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-card.total .stat-num { color: var(--txt); }
+.stat-card.found .stat-num { color: var(--gn); }
+.stat-card.notfound .stat-num { color: var(--rd); }
+.stat-card.partial .stat-num { color: var(--yw); }
+
+/* ── TABLE ── */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead tr { background: var(--bg3); }
+th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--txt3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--txt);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.1s; }
+tbody tr:hover td { background: rgba(249,115,22,0.04); }
+.mono-cell { font-family: var(--mono); font-size: 12px; color: var(--txt2); }
+
+/* ── RESULT BADGES ── */
+.res-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.res-found { background: var(--gn-bg); border: 1px solid var(--gn-border); color: var(--gn); }
+.res-notfound { background: var(--rd-bg); border: 1px solid var(--rd-border); color: var(--rd); }
+.res-status { background: var(--bl-bg); border: 1px solid var(--bl-border); color: var(--bl); font-family: var(--mono); font-size: 11px; }
+
+/* ── PROGRESS BAR ── */
+.progress-wrap { margin: 14px 0; }
+.progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--txt3); margin-bottom: 6px; }
+.progress-bar { height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--or), var(--or2)); transition: width 0.5s ease; }
+
+/* ── HINT ── */
+.hint {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 10px 13px;
+  background: var(--or-glow2);
+  border: 1px solid rgba(249,115,22,0.2);
+  border-radius: 8px;
+  font-size: 12px; color: var(--txt2);
+  margin-bottom: 12px;
+}
+.hint-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+/* ── MULTIPLE TRANS ── */
+.trans-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.trans-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+}
+.trans-name { font-size: 12.5px; font-weight: 600; color: var(--txt); flex: 1; }
+.trans-count { font-size: 11px; color: var(--txt3); }
+.trans-remove {
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border2);
+  background: none; cursor: pointer; color: var(--txt3); font-size: 12px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.trans-remove:hover { border-color: var(--rd-border); color: var(--rd); background: var(--rd-bg); }
+
+/* ── FILTER ROW ── */
+.filter-row {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.filter-sel {
+  height: 32px; padding: 0 10px; background: var(--bg3);
+  border: 1px solid var(--border2); border-radius: 7px;
+  color: var(--txt); font-family: var(--fn); font-size: 12px;
+  outline: none; cursor: pointer;
+}
+.filter-sel:focus { border-color: var(--or); }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-wrap::before { content: '⌕'; position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--txt3); pointer-events: none; }
+.search-input {
+  width: 100%; height: 32px; padding: 0 10px 0 28px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 7px; color: var(--txt); font-family: var(--fn); font-size: 12px; outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--or); }
+.search-input::placeholder { color: var(--txt3); }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--txt3); font-size: 13px;
+}
+.empty-icon { font-size: 36px; margin-bottom: 10px; display: block; opacity: 0.4; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ── SECTION TITLE ── */
+.section-title {
+  font-size: 11px; font-weight: 600; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 10px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hidden { display: none !important; }
+@media (max-width: 700px) { .stats-row { grid-template-columns: 1fr 1fr; } .mapper-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <div class="header-logo-dot">D</div>
+    Dropi
+  </div>
+  <div class="header-sep"></div>
+  <div class="header-sub">Validador de guías vs transportadora</div>
+  <div class="header-badge">Herramienta de cruce</div>
+</header>
+
+<div class="container">
+
+  <!-- STEPS -->
+  <div class="steps-row">
+    <button class="step-tab active" id="tab-1" onclick="goStep(1)">
+      <span class="step-num">1</span> Cargar transportadora(s)
+    </button>
+    <button class="step-tab" id="tab-2" onclick="goStep(2)">
+      <span class="step-num">2</span> Mis guías a validar
+    </button>
+    <button class="step-tab" id="tab-3" onclick="goStep(3)">
+      <span class="step-num">3</span> Resultado del cruce
+    </button>
+  </div>
+
+  <!-- ═══════════ PASO 1 ═══════════ -->
+  <div id="step-1">
+    <div class="card accent">
+      <div class="card-title">
+        <div class="card-title-icon">🚚</div>
+        Cargar archivos de transportadora(s)
+      </div>
+      <p class="card-sub">Sube uno o varios archivos de Google Sheets exportados como Excel. Cada archivo debe tener N° de guía y el estatus.</p>
+
+      <div class="hint">
+        <span class="hint-icon">💡</span>
+        Puedes cargar <strong>múltiples transportadoras</strong> a la vez. La app las unifica para el cruce. Cada archivo debe tener al menos una columna con el número de guía.
+      </div>
+
+      <!-- Drop zone -->
+      <div class="upload-zone" id="dz-trans" onclick="document.getElementById('fi-trans').click()">
+        <span class="upload-icon">📂</span>
+        <div class="upload-title">Arrastra los archivos o haz clic para seleccionar</div>
+        <div class="upload-sub">Uno o varios archivos a la vez</div>
+        <div class="upload-chips">
+          <span class="chip chip-or">.xlsx</span>
+          <span class="chip chip-or">.xls</span>
+          <span class="chip chip-or">.csv</span>
+        </div>
+        <input type="file" id="fi-trans" accept=".xlsx,.xls,.csv,.txt" multiple style="display:none" onchange="handleTransFiles(this)"/>
+      </div>
+
+      <!-- Archivos cargados -->
+      <div id="trans-list" class="trans-list" style="margin-top:14px"></div>
+
+      <!-- Mapper -->
+      <div id="mapper-trans" class="mapper hidden">
+        <div class="mapper-title">Mapea las columnas del archivo: <span id="mapper-file-name" style="color:var(--or)"></span></div>
+        <div class="mapper-grid">
+          <div class="mapper-field">
+            <label>Columna — N° de guía *</label>
+            <select id="cm-trans-guia"></select>
+          </div>
+          <div class="mapper-field">
+            <label>Columna — Estatus / Estado</label>
+            <select id="cm-trans-status"></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="confirmTransMapper()">✓ Confirmar y agregar</button>
+          <button class="btn btn-sm btn-ghost" onclick="cancelMapper()">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="msg-trans"></div>
+
+      <!-- Resumen trans cargadas -->
+      <div id="trans-summary" class="hidden" style="margin-top:16px">
+        <div class="section-title">Transportadoras cargadas</div>
+        <div id="trans-cards"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-primary" onclick="goStep(2)">Continuar → Paso 2</button>
+          <button class="btn btn-sm" onclick="document.getElementById('fi-trans').click()">+ Agregar otra</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--rd);border-color:var(--rd-border)" onclick="clearTrans()">Limpiar todo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PASO 2 ═══════════ -->
+  <div id="step-2" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon">📋</div>
+        Mis guías a validar
+      </div>
+      <p class="card-sub">Ingresa los números de guía de las órdenes próximas a indemnizar.</p>
+
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="setMiTab('mis-x', this)">Subir Excel/CSV</button>
+        <button class="tab-btn" onclick="setMiTab('mis-p', this)">Pegar guías</button>
+      </div>
+
+      <!-- EXCEL -->
+      <div id="mis-x">
+        <div class="hint"><span class="hint-icon">💡</span>Tu archivo puede tener más columnas. Solo necesitas indicar cuál es el número de guía. El resto de columnas también aparecerá en el resultado.</div>
+        <div class="upload-zone" id="dz-mis" onclick="document.getElementById('fi-mis').click()">
+          <span class="upload-icon">📄</span>
+          <div class="upload-title">Subir mi archivo de guías</div>
+          <div class="upload-sub">Excel o CSV con tus órdenes próximas a indemnizar</div>
+          <div class="upload-chips">
+            <span class="chip chip-bl">.xlsx</span>
+            <span class="chip chip-bl">.xls</span>
+            <span class="chip chip-bl">.csv</span>
+          </div>
+          <input type="file" id="fi-mis" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="handleMisFile(this)"/>
+        </div>
+        <div id="mapper-mis" class="mapper hidden" style="margin-top:12px">
+          <div class="mapper-title">¿Cuál columna tiene el N° de guía?</div>
+          <div class="mapper-grid">
+            <div class="mapper-field">
+              <label>Columna — N° de guía *</label>
+              <select id="cm-mis-guia"></select>
+            </div>
+            <div class="mapper-field">
+              <label>Columna extra (opcional)</label>
+              <select id="cm-mis-extra"><option value="-1">— Ninguna —</option></select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-primary btn-sm" onclick="confirmMisMapper()">✓ Confirmar</button>
+            <button class="btn btn-sm btn-ghost" onclick="document.getElementById('mapper-mis').classList.add('hidden')">Cancelar</button>
+          </div>
+        </div>
+        <div id="msg-mis-x"></div>
+      </div>
+
+      <!-- PEGAR -->
+      <div id="mis-p" class="hidden">
+        <div class="hint"><span class="hint-icon">💡</span>Pega un número de guía por línea, o separados por coma. También puedes pegar directamente desde una columna de Excel.</div>
+        <textarea class="paste-area" id="paste-mis" placeholder="GUI-001&#10;GUI-002&#10;GUI-003&#10;&#10;O también: GUI-001, GUI-002, GUI-003"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-primary btn-sm" onclick="processPasteMis()">Procesar guías</button>
+          <button class="btn btn-sm btn-ghost" onclick="document.getElementById('paste-mis').value=''">Limpiar</button>
+        </div>
+        <div id="msg-mis-p"></div>
+      </div>
+    </div>
+
+    <!-- Preview mis guías -->
+    <div id="mis-preview" class="hidden">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:8px">Vista previa — mis guías</div>
+        <div class="filter-row">
+          <div class="search-wrap">
+            <input class="search-input" type="text" placeholder="Buscar guía..." oninput="filterPreview(this.value)"/>
+          </div>
+          <span id="mis-preview-count" style="font-size:12px;color:var(--txt3)"></span>
+        </div>
+        <div class="table-wrap" style="max-height:300px;overflow-y:auto">
+          <table>
+            <thead><tr>
+              <th>N° Guía</th>
+              <th id="extra-col-header" class="hidden">Columna extra</th>
+            </tr></thead>
+            <tbody id="tb-preview"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-primary btn-lg" onclick="runCruce()">⚡ Ejecutar cruce</button>
+          <button class="btn" onclick="goStep(1)">← Volver</button>
+          <button class="btn btn-sm btn-ghost" style="color:var(--rd);border-color:var(--rd-border)" onclick="clearMis()">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PASO 3 ═══════════ -->
+  <div id="step-3" class="hidden">
+    <div class="stats-row">
+      <div class="stat-card total">
+        <div class="stat-num" id="s-total">0</div>
+        <div class="stat-lbl">Total guías</div>
+      </div>
+      <div class="stat-card found">
+        <div class="stat-num" id="s-found">0</div>
+        <div class="stat-lbl">Encontradas</div>
+      </div>
+      <div class="stat-card notfound">
+        <div class="stat-num" id="s-notf">0</div>
+        <div class="stat-lbl">No encontradas</div>
+      </div>
+      <div class="stat-card partial">
+        <div class="stat-num" id="s-pct">0%</div>
+        <div class="stat-lbl">% encontradas</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Guías encontradas en transportadoras</span>
+        <span id="prog-label">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">
+        Resultado del cruce
+        <button class="btn btn-success btn-sm" style="margin-left:auto" onclick="downloadResult()">⬇ Descargar Excel</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="search-wrap">
+          <input class="search-input" type="text" placeholder="Buscar guía..." oninput="filterResult(this.value)"/>
+        </div>
+        <select class="filter-sel" id="filter-result" onchange="filterResult()">
+          <option value="all">Todos los resultados</option>
+          <option value="found">✅ Solo encontradas</option>
+          <option value="notfound">❌ Solo no encontradas</option>
+        </select>
+        <select class="filter-sel" id="filter-trans-res" onchange="filterResult()">
+          <option value="all">Todas las transportadoras</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th>N° Guía</th>
+            <th id="extra-res-col" class="hidden">Info extra</th>
+            <th>Resultado</th>
+            <th>Transportadora</th>
+            <th>Estatus en transportadora</th>
+          </tr></thead>
+          <tbody id="tb-result">
+            <tr><td colspan="6"><div class="empty-state"><span class="empty-icon">🔍</span>Ejecuta el cruce para ver los resultados</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary btn-lg" onclick="downloadResult()">⬇ Descargar Excel completo</button>
+      <button class="btn" onclick="goStep(1)">Nueva validación</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let transData = [];    // [{name, rows: [{guia, status, ...}]}]
+let misGuias = [];     // [{guia, extra?, ...}]
+let resultData = [];   // [{guia, extra, found, trans, status}]
+let hasExtraCol = false;
+let extraColName = '';
+let pendingFileQueue = [];
+let pendingFileIdx = 0;
+let currentMapperFile = null;
+let misFileRows = [], misFileHdrs = [];
+
+// ─── UTILS ────────────────────────────────────────────────────────────────
+function norm(s){ return String(s||'').trim().replace(/\s+/g,' '); }
+function normKey(s){ return norm(s).toLowerCase().replace(/[-_.\s]/g,''); }
+function showMsg(id, html, type){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = `<div class="file-status ${type}">${html}</div>`;
+  setTimeout(()=>{ el.innerHTML=''; }, 6000);
+}
+function gc(h, keys){
+  for(const k of keys){
+    const i = h.findIndex(x => x.toLowerCase().includes(k));
+    if(i >= 0) return i;
+  }
+  return -1;
+}
+function gcOrFirst(h, keys){ const r = gc(h,keys); return r >= 0 ? r : 0; }
+
+// ─── FILE PARSER ──────────────────────────────────────────────────────────
+function parseFile(file, cb){
+  const r = new FileReader();
+  const isXl = file.name.match(/\.(xlsx|xls)$/i);
+  if(isXl){
+    r.onload = e => {
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      const h = (data[0]||[]).map(x => String(x).trim());
+      const rows = data.slice(1).filter(row=>row.some(c=>c!=='')).map(row=>row.map(c=>String(c).trim()));
+      cb(h, rows, file.name);
+    };
+    r.readAsArrayBuffer(file);
+  } else {
+    r.onload = e => {
+      const lines = e.target.result.trim().split('\n').filter(l=>l.trim());
+      if(!lines.length) return;
+      const sep = lines[0].includes('\t') ? '\t' : ',';
+      const h = lines[0].split(sep).map(x=>x.replace(/"/g,'').trim());
+      const rows = lines.slice(1).map(l=>l.split(sep).map(c=>c.replace(/"/g,'').trim()));
+      cb(h, rows, file.name);
+    };
+    r.readAsText(file, 'UTF-8');
+  }
+}
+
+function popSel(selId, headers, guessKeys, addNone){
+  const sel = document.getElementById(selId);
+  if(!sel) return;
+  const none = addNone ? '<option value="-1">— No aplica —</option>' : '';
+  sel.innerHTML = none + headers.map((h,i)=>`<option value="${i}">${h||'Columna '+(i+1)}</option>`).join('');
+  if(!addNone){
+    const g = gc(headers.map(x=>x.toLowerCase()), guessKeys);
+    sel.value = g >= 0 ? g : 0;
+  }
+}
+
+// ─── STEP NAVIGATION ─────────────────────────────────────────────────────
+function goStep(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('step-'+i).classList.toggle('hidden', i!==n);
+    const tab = document.getElementById('tab-'+i);
+    tab.classList.remove('active','done');
+    if(i < n) tab.classList.add('done');
+    if(i === n) tab.classList.add('active');
+  });
+  if(n===2) refreshMisPreview();
+  if(n===3) renderResult();
+}
+
+// ─── TABS MIS GUÍAS ───────────────────────────────────────────────────────
+function setMiTab(id, el){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  ['mis-x','mis-p'].forEach(x=>document.getElementById(x).classList.toggle('hidden', x!==id));
+}
+
+// ─── PASO 1: TRANSPORTADORAS ──────────────────────────────────────────────
+function handleTransFiles(input){
+  const files = Array.from(input.files);
+  if(!files.length) return;
+  pendingFileQueue = files;
+  pendingFileIdx = 0;
+  processNextTransFile();
+  input.value = '';
+}
+
+function processNextTransFile(){
+  if(pendingFileIdx >= pendingFileQueue.length) return;
+  const file = pendingFileQueue[pendingFileIdx];
+  parseFile(file, (headers, rows, name) => {
+    currentMapperFile = {headers, rows, name};
+    document.getElementById('mapper-file-name').textContent = name;
+    popSel('cm-trans-guia', headers, ['guia','guía','guide','tracking','n°','num','orden','order','referencia','ref','code','codigo','código']);
+    popSel('cm-trans-status', headers, ['estatus','status','estado','estado','state','descripcion','descripción','novedad'], true);
+    document.getElementById('mapper-trans').classList.remove('hidden');
+  });
+}
+
+function confirmTransMapper(){
+  if(!currentMapperFile) return;
+  const {headers, rows, name} = currentMapperFile;
+  const iG = +document.getElementById('cm-trans-guia').value;
+  const iS = +document.getElementById('cm-trans-status').value;
+
+  const parsed = rows.map(r => ({
+    guia: norm(r[iG]),
+    status: iS >= 0 ? norm(r[iS]) : '',
+  })).filter(x => x.guia);
+
+  // Nombre de transportadora = nombre del archivo sin extensión
+  const transName = name.replace(/\.(xlsx|xls|csv|txt)$/i,'').trim();
+
+  transData.push({ name: transName, rows: parsed, guiaCol: headers[iG], statusCol: iS >= 0 ? headers[iS] : '' });
+  document.getElementById('mapper-trans').classList.add('hidden');
+  currentMapperFile = null;
+  pendingFileIdx++;
+
+  renderTransSummary();
+  showMsg('msg-trans', `✓ <strong>${transName}</strong> cargada — ${parsed.length.toLocaleString()} guías`, 'ok');
+
+  // Siguiente archivo en cola
+  if(pendingFileIdx < pendingFileQueue.length){
+    setTimeout(processNextTransFile, 300);
+  }
+}
+
+function cancelMapper(){
+  document.getElementById('mapper-trans').classList.add('hidden');
+  currentMapperFile = null;
+  pendingFileIdx++;
+  if(pendingFileIdx < pendingFileQueue.length) processNextTransFile();
+}
+
+function renderTransSummary(){
+  if(!transData.length){
+    document.getElementById('trans-summary').classList.add('hidden');
+    document.getElementById('trans-cards').innerHTML = '';
+    return;
+  }
+  document.getElementById('trans-summary').classList.remove('hidden');
+  document.getElementById('trans-cards').innerHTML = transData.map((t,i)=>`
+    <div class="trans-item">
+      <div>
+        <div class="trans-name">🚚 ${t.name}</div>
+        <div style="font-size:11px;color:var(--txt3);margin-top:2px">${t.rows.length.toLocaleString()} guías · Col guía: <strong>${t.guiaCol}</strong>${t.statusCol ? ' · Col estatus: <strong>'+t.statusCol+'</strong>':''}</div>
+      </div>
+      <button class="trans-remove" onclick="removeTrans(${i})" title="Eliminar">✕</button>
+    </div>
+  `).join('');
+
+  // Actualiza filtro de transportadoras en paso 3
+  const sel = document.getElementById('filter-trans-res');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="all">Todas las transportadoras</option>' + transData.map(t=>`<option value="${t.name}">${t.name}</option>`).join('');
+  sel.value = prev;
+}
+
+function removeTrans(idx){
+  transData.splice(idx,1);
+  renderTransSummary();
+}
+
+function clearTrans(){
+  transData = [];
+  renderTransSummary();
+  document.getElementById('trans-list').innerHTML = '';
+}
+
+// ─── PASO 2: MIS GUÍAS ───────────────────────────────────────────────────
+function handleMisFile(input){
+  const file = input.files[0]; if(!file) return;
+  parseFile(file, (headers, rows, name) => {
+    misFileHdrs = headers;
+    misFileRows = rows;
+    popSel('cm-mis-guia', headers, ['guia','guía','guide','tracking','n°','num','orden','order','ref','code']);
+    // Extra col selector
+    const ex = document.getElementById('cm-mis-extra');
+    ex.innerHTML = '<option value="-1">— Ninguna —</option>' + headers.map((h,i)=>`<option value="${i}">${h||'Col '+(i+1)}</option>`).join('');
+    document.getElementById('mapper-mis').classList.remove('hidden');
+    showMsg('msg-mis-x', `Archivo cargado: ${rows.length.toLocaleString()} filas`, 'ok');
+  });
+  input.value = '';
+}
+
+function confirmMisMapper(){
+  const iG = +document.getElementById('cm-mis-guia').value;
+  const iE = +document.getElementById('cm-mis-extra').value;
+  hasExtraCol = iE >= 0;
+  extraColName = hasExtraCol ? (misFileHdrs[iE] || 'Extra') : '';
+  misGuias = misFileRows.map(r => ({
+    guia: norm(r[iG]),
+    extra: hasExtraCol ? norm(r[iE]) : '',
+  })).filter(x => x.guia);
+  document.getElementById('mapper-mis').classList.add('hidden');
+  refreshMisPreview();
+  showMsg('msg-mis-x', `✓ ${misGuias.length.toLocaleString()} guías cargadas`, 'ok');
+}
+
+function processPasteMis(){
+  const text = document.getElementById('paste-mis').value.trim();
+  if(!text){ showMsg('msg-mis-p', 'Pega las guías primero.', 'warn'); return; }
+  const raw = text.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
+  hasExtraCol = false; extraColName = '';
+  misGuias = raw.map(g => ({guia: norm(g), extra: ''}));
+  refreshMisPreview();
+  showMsg('msg-mis-p', `✓ ${misGuias.length.toLocaleString()} guías procesadas`, 'ok');
+  document.getElementById('paste-mis').value = '';
+}
+
+function refreshMisPreview(){
+  const wrap = document.getElementById('mis-preview');
+  if(!misGuias.length){ wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  const extraHeader = document.getElementById('extra-col-header');
+  if(hasExtraCol){ extraHeader.classList.remove('hidden'); extraHeader.textContent = extraColName; }
+  else extraHeader.classList.add('hidden');
+  document.getElementById('mis-preview-count').textContent = misGuias.length.toLocaleString() + ' guías';
+  renderPreviewTable(misGuias);
+}
+
+function renderPreviewTable(list){
+  const tb = document.getElementById('tb-preview');
+  if(!list.length){ tb.innerHTML = '<tr><td colspan="2"><div class="empty-state">Sin guías</div></td></tr>'; return; }
+  tb.innerHTML = list.slice(0, 200).map(g =>`
+    <tr>
+      <td class="mono-cell">${g.guia}</td>
+      ${hasExtraCol ? `<td style="font-size:12px;color:var(--txt2)">${g.extra||'—'}</td>` : ''}
+    </tr>
+  `).join('');
+  if(list.length > 200){
+    tb.innerHTML += `<tr><td colspan="2" style="text-align:center;padding:10px;color:var(--txt3);font-size:12px">... y ${(list.length-200).toLocaleString()} más</td></tr>`;
+  }
+}
+
+function filterPreview(q){
+  const list = q ? misGuias.filter(g=>g.guia.toLowerCase().includes(q.toLowerCase())) : misGuias;
+  renderPreviewTable(list);
+}
+
+function clearMis(){
+  misGuias = [];
+  document.getElementById('mis-preview').classList.add('hidden');
+  document.getElementById('paste-mis').value = '';
+}
+
+// ─── CRUCE ────────────────────────────────────────────────────────────────
+function runCruce(){
+  if(!transData.length){ alert('Carga al menos un archivo de transportadora.'); return; }
+  if(!misGuias.length){ alert('Carga tus guías a validar.'); return; }
+
+  // Build lookup: normKey(guia) -> {trans, status}
+  const lookup = new Map();
+  transData.forEach(t => {
+    t.rows.forEach(r => {
+      const k = normKey(r.guia);
+      if(k && !lookup.has(k)){
+        lookup.set(k, {trans: t.name, status: r.status});
+      }
+    });
+  });
+
+  resultData = misGuias.map(g => {
+    const k = normKey(g.guia);
+    const match = lookup.get(k);
+    return {
+      guia: g.guia,
+      extra: g.extra || '',
+      found: !!match,
+      trans: match ? match.trans : '—',
+      status: match ? match.status : '—',
+    };
+  });
+
+  goStep(3);
+}
+
+// ─── PASO 3: RESULTADO ───────────────────────────────────────────────────
+function renderResult(filter){
+  const found = resultData.filter(r=>r.found).length;
+  const notFound = resultData.length - found;
+  const pct = resultData.length ? Math.round(found/resultData.length*100) : 0;
+
+  document.getElementById('s-total').textContent = resultData.length.toLocaleString();
+  document.getElementById('s-found').textContent = found.toLocaleString();
+  document.getElementById('s-notf').textContent = notFound.toLocaleString();
+  document.getElementById('s-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = found + ' / ' + resultData.length;
+
+  // Extra col header
+  const ec = document.getElementById('extra-res-col');
+  if(hasExtraCol){ ec.classList.remove('hidden'); ec.textContent = extraColName; }
+  else ec.classList.add('hidden');
+
+  filterResult();
+}
+
+function filterResult(){
+  const q = document.querySelector('#step-3 .search-input')?.value?.toLowerCase() || '';
+  const fRes = document.getElementById('filter-result').value;
+  const fTrans = document.getElementById('filter-trans-res').value;
+
+  let list = resultData;
+  if(q) list = list.filter(r => r.guia.toLowerCase().includes(q) || r.status.toLowerCase().includes(q));
+  if(fRes === 'found') list = list.filter(r=>r.found);
+  if(fRes === 'notfound') list = list.filter(r=>!r.found);
+  if(fTrans !== 'all') list = list.filter(r=>r.trans === fTrans);
+
+  const tb = document.getElementById('tb-result');
+  if(!list.length){
+    tb.innerHTML = '<tr><td colspan="6"><div class="empty-state"><span class="empty-icon">🔍</span>Sin resultados para este filtro</div></td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map((r,i) => `
+    <tr>
+      <td style="color:var(--txt3);font-size:11px">${i+1}</td>
+      <td class="mono-cell">${r.guia}</td>
+      ${hasExtraCol ? `<td style="font-size:12px;color:var(--txt2)">${r.extra||'—'}</td>` : ''}
+      <td>${r.found
+        ? '<span class="res-badge res-found">✅ Encontrada</span>'
+        : '<span class="res-badge res-notfound">❌ No encontrada</span>'
+      }</td>
+      <td style="font-size:12.5px;color:var(--txt2)">${r.found ? r.trans : '—'}</td>
+      <td>${r.found && r.status
+        ? `<span class="res-badge res-status">${r.status}</span>`
+        : `<span style="color:var(--txt3);font-size:12px">—</span>`
+      }</td>
+    </tr>
+  `).join('');
+}
+
+// ─── DOWNLOAD ─────────────────────────────────────────────────────────────
+function downloadResult(){
+  if(!resultData.length){ alert('No hay resultados para descargar.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // Hoja 1: Resultado completo
+  const headers = ['N° Guía', ...(hasExtraCol?[extraColName]:[]), 'Resultado', 'Transportadora', 'Estatus en transportadora'];
+  const rows = resultData.map(r => [
+    r.guia,
+    ...(hasExtraCol?[r.extra]:[]),
+    r.found ? 'Encontrada' : 'No encontrada',
+    r.found ? r.trans : '—',
+    r.found ? r.status : '—',
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = [
+    {wch:18},
+    ...(hasExtraCol?[{wch:22}]:[]),
+    {wch:16},{wch:22},{wch:28}
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Resultado completo');
+
+  // Hoja 2: Solo encontradas
+  const found = resultData.filter(r=>r.found);
+  if(found.length){
+    const ws2 = XLSX.utils.aoa_to_sheet([headers, ...found.map(r=>[r.guia,...(hasExtraCol?[r.extra]:[]),'Encontrada',r.trans,r.status])]);
+    ws2['!cols'] = ws['!cols'];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Encontradas');
+  }
+
+  // Hoja 3: No encontradas
+  const notFound = resultData.filter(r=>!r.found);
+  if(notFound.length){
+    const ws3 = XLSX.utils.aoa_to_sheet([headers, ...notFound.map(r=>[r.guia,...(hasExtraCol?[r.extra]:[]),'No encontrada','—','—'])]);
+    ws3['!cols'] = ws['!cols'];
+    XLSX.utils.book_append_sheet(wb, ws3, 'No encontradas');
+  }
+
+  const fecha = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `validacion_guias_dropi_${fecha}.xlsx`);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+// Header date
+const now = new Date();
+const fmtDate = now.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+
+// Drag & drop transportadora
+const dzTrans = document.getElementById('dz-trans');
+dzTrans.addEventListener('dragover', e=>{ e.preventDefault(); dzTrans.classList.add('drag'); });
+dzTrans.addEventListener('dragleave', ()=>dzTrans.classList.remove('drag'));
+dzTrans.addEventListener('drop', e=>{
+  e.preventDefault(); dzTrans.classList.remove('drag');
+  const files = Array.from(e.dataTransfer.files);
+  if(!files.length) return;
+  pendingFileQueue = files; pendingFileIdx = 0;
+  processNextTransFile();
+});
+
+// Drag & drop mis guías
+const dzMis = document.getElementById('dz-mis');
+dzMis.addEventListener('dragover', e=>{ e.preventDefault(); dzMis.classList.add('drag'); });
+dzMis.addEventListener('dragleave', ()=>dzMis.classList.remove('drag'));
+dzMis.addEventListener('drop', e=>{
+  e.preventDefault(); dzMis.classList.remove('drag');
+  const file = e.dataTransfer.files[0]; if(!file) return;
+  try{const dt=new DataTransfer();dt.items.add(file);document.getElementById('fi-mis').files=dt.files;}catch(ex){}
+  handleMisFile(document.getElementById('fi-mis'));
+});
+</script>
+</body>
+</html>
